@@ -4,6 +4,15 @@
   "description": "DeepSeek Harness 分模型插件：强模型负责思考与规划，当前会话模型负责工具执行，支持自动预判与 think 工具按需咨询。",
   "type": "module",
   "license": "MIT",
+  "author": "xuanfeiboss",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XuanFeiboss/dsh-split-mind.git"
+  },
+  "homepage": "https://github.com/XuanFeiboss/dsh-split-mind#readme",
+  "bugs": {
+    "url": "https://github.com/XuanFeiboss/dsh-split-mind/issues"
+  },
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "exports": {

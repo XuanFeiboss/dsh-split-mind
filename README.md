@@ -61,13 +61,15 @@ dsh --profile web --dump-config
 dsh plugin --profile web add dsh-split-mind
 ```
 
-### 方式三：Git 源码
+### 方式三：Git 源码（私有仓库）
+
+仓库是私有的，需要把 `<TOKEN>` 换成有 `repo` 权限的 GitHub Token：
 
 ```bash
-dsh plugin --profile web add github:xuanfeiboss/dsh-split-mind
+dsh plugin --profile web add "git+https://x-access-token:<TOKEN>@github.com/XuanFeiboss/dsh-split-mind.git#v1.0.0"
 ```
 
-Git 安装会在本地运行 `prepare` 构建脚本，pnpm 首次会要求你在 profile 的 `pnpm-workspace.yaml` 里写 `allowBuilds`；只对可信源码这么做。
+Git 安装会在本地运行 `prepare` 构建脚本，pnpm 首次会要求你在 profile 的 `pnpm-workspace.yaml` 里写 `allowBuilds`；只对可信源码这么做。更省事的方式仍是上面的本地 tarball。
 
 ## 配置
 
@@ -130,6 +132,12 @@ zstd -d -c "$DSH_HOME"/sessions/<workspace>/<session>/session.jsonl.zstd \
 ```
 
 主会话应只有执行模型；思考调用是侧调用，不会写入会话 assistant 消息。
+
+## 已验证
+
+- DSH `0.2.2-rc.5` + Node `22.23`：`web` profile 正常激活，无 peer/DSL 报错。
+- `headless` + 假 provider 端到端：自动预判 → 执行模型调用 `think` → 思考模型返回建议 → 执行模型完成最终答复；会话日志中预判笔记的 source 为 `split-mind`，assistant 消息仍只有执行模型。
+- `npm test`：9 个策略/消息裁剪单测通过；`npm run typecheck` 通过。
 
 ## 已知边界
 
