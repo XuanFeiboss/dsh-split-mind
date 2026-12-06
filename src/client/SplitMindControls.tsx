@@ -312,6 +312,7 @@ export function SplitMindControls({
           defaultEffort={defaultEffort}
           busy={busy}
           error={error}
+          sliderOnly
           onPick={value => {
             setEffortMenu(false)
             void applyEffort(value)

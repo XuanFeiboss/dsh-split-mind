@@ -20,6 +20,8 @@ export interface EffortMenuProps {
   defaultEffort?: string
   busy: boolean
   error: string | null
+  /** Linked mode keeps only the draggable track; fallback keeps the list. */
+  sliderOnly?: boolean
   onPick(effort: string | undefined): void
   onClose(): void
 }
@@ -27,7 +29,7 @@ export interface EffortMenuProps {
 const WIDTH = 214
 
 export function EffortMenu(props: EffortMenuProps) {
-  const { anchor, title, modelName, efforts, current, defaultEffort, busy, error, onPick, onClose } = props
+  const { anchor, title, modelName, efforts, current, defaultEffort, busy, error, sliderOnly = false, onPick, onClose } = props
   const menuRef = useRef<HTMLDivElement>(null)
   const sliderRef = useRef<HTMLDivElement>(null)
   const dragIndexRef = useRef(0)
@@ -193,42 +195,46 @@ export function EffortMenu(props: EffortMenuProps) {
         </div>
       )}
 
-      <button
-        type="button"
-        className="sm-effort-option"
-        data-selected={!explicit ? 'true' : undefined}
-        disabled={busy}
-        onClick={() => onPick(undefined)}
-      >
-        <span className="sm-effort-dot" data-neutral="true" />
-        <span className="sm-effort-option-text">
-          <span className="sm-effort-option-name">默认</span>
-          <span className="sm-effort-option-desc">{defaultName}</span>
-        </span>
-        {!explicit && <span className="sm-effort-check">✓</span>}
-      </button>
-
-      {efforts.map((effort, index) => {
-        const selected = explicit && current === effort.id
-        return (
+      {!sliderOnly && (
+        <>
           <button
-            key={effort.id}
             type="button"
             className="sm-effort-option"
-            data-selected={selected ? 'true' : undefined}
+            data-selected={!explicit ? 'true' : undefined}
             disabled={busy}
-            title={effort.description}
-            onClick={() => onPick(effort.id)}
+            onClick={() => onPick(undefined)}
           >
-            <span className="sm-effort-dot" style={{ background: toneFor(effort, index, efforts) }} />
+            <span className="sm-effort-dot" data-neutral="true" />
             <span className="sm-effort-option-text">
-              <span className="sm-effort-option-name">{effort.name}</span>
-              {effort.description !== undefined && <span className="sm-effort-option-desc">{effort.description}</span>}
+              <span className="sm-effort-option-name">默认</span>
+              <span className="sm-effort-option-desc">{defaultName}</span>
             </span>
-            {selected && <span className="sm-effort-check">✓</span>}
+            {!explicit && <span className="sm-effort-check">✓</span>}
           </button>
-        )
-      })}
+
+          {efforts.map((effort, index) => {
+            const selected = explicit && current === effort.id
+            return (
+              <button
+                key={effort.id}
+                type="button"
+                className="sm-effort-option"
+                data-selected={selected ? 'true' : undefined}
+                disabled={busy}
+                title={effort.description}
+                onClick={() => onPick(effort.id)}
+              >
+                <span className="sm-effort-dot" style={{ background: toneFor(effort, index, efforts) }} />
+                <span className="sm-effort-option-text">
+                  <span className="sm-effort-option-name">{effort.name}</span>
+                  {effort.description !== undefined && <span className="sm-effort-option-desc">{effort.description}</span>}
+                </span>
+                {selected && <span className="sm-effort-check">✓</span>}
+              </button>
+            )
+          })}
+        </>
+      )}
 
       {efforts.length === 0 && <div className="sm-effort-empty">该模型没有可选推理档位</div>}
       {busy && <div className="sm-effort-status">正在应用…</div>}
