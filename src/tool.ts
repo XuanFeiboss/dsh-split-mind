@@ -96,7 +96,6 @@ export function createThinkTool(ctx: Context, getConfig: () => Config) {
         const messages = buildThinkerMessages({
           agent,
           maxToolResultChars: config.maxToolResultChars,
-          toolName: THINK_TOOL_NAME,
         })
         const outcome = await callThinker({
           ctx,

@@ -43,7 +43,6 @@ export function registerAutoPlan(ctx: Context, getConfig: () => Config): () => v
           agent,
           extra: decision.messages,
           maxToolResultChars: config.maxToolResultChars,
-          toolName: THINK_TOOL_NAME,
         })
         const outcome = await callThinker({
           ctx,

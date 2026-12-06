@@ -137,7 +137,7 @@ describe('thinker message shaping', () => {
   } as never
 
   it('drops system/developer, strips in-flight think and ensures a user tail', () => {
-    const messages = buildThinkerMessages({ agent, maxToolResultChars: 100, toolName: 'think' })
+    const messages = buildThinkerMessages({ agent, maxToolResultChars: 100 })
     expect(messages.some(m => m.role === 'system')).toBe(false)
     expect(messages.some(m => m.role === 'assistant' && m.content.some(b => b.type === 'tool-call'))).toBe(false)
     expect(messages[messages.length - 1]?.role).toBe('user')
@@ -148,6 +148,12 @@ describe('thinker message shaping', () => {
       session: {
         deriveMessages: () => [
           user('跑一下'),
+          {
+            role: 'assistant',
+            content: [{ type: 'tool-call', id: 'c1', name: 'bash', arguments: '{}' }],
+            id: 'a1',
+            source: { kind: 'model', provider: 'p', model: 'm' },
+          },
           createToolResultMessage({
             callId: 'c1' as never,
             content: [{ type: 'text', text: 'x'.repeat(500) }],
@@ -156,10 +162,41 @@ describe('thinker message shaping', () => {
         ],
       },
     } as never
-    const messages = buildThinkerMessages({ agent: toolAgent, maxToolResultChars: 100, toolName: 'think' })
+    const messages = buildThinkerMessages({ agent: toolAgent, maxToolResultChars: 100 })
     const toolMessage = messages.find(m => m.role === 'tool')
     expect(toolMessage?.content[0]).toMatchObject({ type: 'text' })
     expect((toolMessage?.content[0] as { text: string }).text.length).toBeLessThanOrEqual(100)
+  })
+
+  it('drops only the in-flight think call when parallel tools have results', () => {
+    const parallelAgent = {
+      session: {
+        deriveMessages: () => [
+          user('并行跑一下'),
+          {
+            role: 'assistant',
+            content: [
+              { type: 'text', text: '同时调用两个工具' },
+              { type: 'tool-call', id: 'c-think', name: 'think', arguments: '{}' },
+              { type: 'tool-call', id: 'c-bash', name: 'bash', arguments: '{}' },
+            ],
+            id: 'a2',
+            source: { kind: 'model', provider: 'p', model: 'm' },
+          },
+          createToolResultMessage({
+            callId: 'c-bash' as never,
+            content: [{ type: 'text', text: 'bash ok' }],
+            isError: false,
+          }),
+        ],
+      },
+    } as never
+    const messages = buildThinkerMessages({ agent: parallelAgent, maxToolResultChars: 1000 })
+    const assistant = messages.find(m => m.role === 'assistant')
+    expect(assistant?.content.some(b => b.type === 'tool-call' && b.name === 'think')).toBe(false)
+    expect(assistant?.content.some(b => b.type === 'tool-call' && b.name === 'bash')).toBe(true)
+    expect(messages.filter(m => m.role === 'tool')).toHaveLength(1)
+    expect(messages[messages.length - 1]?.role).toBe('user')
   })
 
   it('context truncation keeps a user tail and drops orphan tool head', () => {

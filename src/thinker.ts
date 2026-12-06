@@ -155,15 +155,38 @@ function isToolMessage(message: Message | undefined): boolean {
   return message !== undefined && message.role === 'tool'
 }
 
-/** 去掉尾部 assistant 消息里正在执行的 think 调用（没有配对结果，转发会被 provider 拒绝）。 */
-function stripInflightThinkCall(messages: Message[], toolName: string): Message[] {
-  if (messages.length === 0) return messages
-  const last = messages[messages.length - 1]
-  if (last === undefined || last.role !== 'assistant') return messages
-  const filtered = last.content.filter(block => !(block.type === 'tool-call' && block.name === toolName))
-  if (filtered.length === last.content.length) return messages
-  if (filtered.length === 0) return messages.slice(0, -1)
-  return [...messages.slice(0, -1), { ...last, content: filtered }]
+/**
+ * 清掉没有配对结果的工具调用与孤儿工具结果。
+ *
+ * think 在并行工具调用中执行时，最后一条 assistant 消息里可能同时有
+ * think 和别的 in-flight 调用；直接转发会让 provider 因“工具调用缺少结果”拒绝。
+ * 只保留已经有结果的调用，并把变空的 assistant 消息整条去掉。
+ */
+function sanitizeToolPairs(messages: readonly Message[]): Message[] {
+  const resultIds = new Set<string>()
+  for (const message of messages) {
+    if (message.role === 'tool') resultIds.add(message.toolCallId)
+  }
+  const callIds = new Set<string>()
+  const kept: Message[] = []
+  for (const message of messages) {
+    if (message.role === 'assistant') {
+      const content = message.content.filter((block) => {
+        if (block.type !== 'tool-call') return true
+        return resultIds.has(block.id)
+      })
+      for (const block of content) {
+        if (block.type === 'tool-call') callIds.add(block.id)
+      }
+      if (content.length === 0) continue
+      kept.push(content.length === message.content.length ? message : { ...message, content })
+    } else if (message.role === 'tool') {
+      if (callIds.has(message.toolCallId)) kept.push(message)
+    } else {
+      kept.push(message)
+    }
+  }
+  return kept
 }
 
 function userNudge(text: string): UserMessage {
@@ -192,7 +215,6 @@ export function buildThinkerMessages(input: {
   agent: Agent
   extra?: readonly Message[]
   maxToolResultChars: number
-  toolName: string
 }): Message[] {
   const history = input.agent.session.deriveMessages()
     .filter(message => message.role !== 'system' && message.role !== 'developer')
@@ -200,7 +222,7 @@ export function buildThinkerMessages(input: {
   const prepared = combined
     .map(message => stripBinaryBlocks(message) as Message)
     .map(message => shrinkToolResults(message, input.maxToolResultChars))
-  return ensureUserTail(stripInflightThinkCall(prepared, input.toolName))
+  return ensureUserTail(sanitizeToolPairs(prepared))
 }
 
 /** 上下文溢出时的尾部截断：保留最近 N 条，去掉开头的孤儿工具结果。 */
