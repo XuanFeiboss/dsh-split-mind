@@ -747,7 +747,8 @@ body:has([data-mec-chip='effort']) .split-mind-dock {
 
 .sm-row-thinker .sm-effort-trigger {
   gap: 2px;
-  padding: 0 3px;
+  padding: 0 4px 0 3px;
+  border-right: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.12));
 }
 
 .sm-effort-prefix,
@@ -755,5 +756,31 @@ body:has([data-mec-chip='effort']) .split-mind-dock {
   color: var(--dsw-alias-label-tertiary, #8a8f98);
   font-size: 10px;
   font-weight: 500;
+}
+
+.sm-effort-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary, #8a8f98);
+}
+
+.sm-effort-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* A paused split-mind must look paused even when the composer is still
+   usable: dim only the controls owned by this plugin. */
+.sm-row-thinker[data-off='true'] .sm-chip,
+.sm-row-thinker[data-off='true'] .sm-effort-trigger {
+  opacity: 0.5;
+}
+
+@media (max-width: 720px) {
+  /* The native model label is the first thing to lose room on narrow
+     composers; keep the separator, drop the decorative sparkle. */
+  .sm-row-thinker .sm-effort-icon {
+    display: none;
+  }
 }
 `

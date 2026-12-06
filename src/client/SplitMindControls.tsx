@@ -259,25 +259,27 @@ export function SplitMindControls({
       </button>
 
       {!isAuto && efforts.length > 0 && (
-        <button
-          ref={effortRef}
-          type="button"
-          className="sm-effort-trigger"
-          data-open={effortMenu ? 'true' : undefined}
-          data-tone={effortTone !== undefined ? 'true' : undefined}
-          style={effortTone === undefined ? undefined : { '--sm-tone': effortTone } as React.CSSProperties}
-          aria-haspopup="dialog"
-          aria-expanded={effortMenu}
-          aria-label={`思考强度：${effortName}`}
-          title={`思考强度：${effortName}`}
-          disabled={busy}
-          onMouseDown={event => event.preventDefault()}
-          onClick={event => openEffort(event.currentTarget)}
-        >
-          <span className="sm-effort-prefix">思</span>
-          <span className="sm-effort-trigger-value">{effortName}</span>
-          <Chevron />
-        </button>
+        <>
+          <button
+            ref={effortRef}
+            type="button"
+            className="sm-effort-trigger"
+            data-open={effortMenu ? 'true' : undefined}
+            data-tone={effortTone !== undefined ? 'true' : undefined}
+            style={effortTone === undefined ? undefined : { '--sm-tone': effortTone } as React.CSSProperties}
+            aria-haspopup="dialog"
+            aria-expanded={effortMenu}
+            aria-label={`思考强度：${effortName}`}
+            title={`思考强度：${effortName}`}
+            disabled={busy}
+            onMouseDown={event => event.preventDefault()}
+            onClick={event => openEffort(event.currentTarget)}
+          >
+            <span className="sm-effort-icon"><ThinkerIcon /></span>
+            <span className="sm-effort-trigger-value">{effortName}</span>
+            <Chevron />
+          </button>
+        </>
       )}
 
       {surfaceError !== null && !menu && !effortMenu && <span className="sm-error-dot" title={surfaceError}>!</span>}

@@ -131,6 +131,12 @@ export const LEGACY_CSS = String.raw`
   flex: 0 0 auto;
 }
 
+.split-mind-dock[data-off='true'] .split-mind-trigger,
+.split-mind-dock[data-off='true'] .split-mind-effort-trigger,
+.split-mind-dock[data-off='true'] .split-mind-plan {
+  opacity: 0.5;
+}
+
 .split-mind-arrow {
   flex: none;
   color: var(--dsw-alias-label-dimmed, #b6bbc3);

@@ -4,7 +4,7 @@
 
 DeepSeek Harness（DSH）的分模型思考/执行插件：**强模型负责想，当前会话模型负责做**。
 
-1.3.0 起 Web UI 在两种形态上都提供：**总开关、真实模型分工、每个角色独立的思考强度按钮**。装了 `dsh-composer-model-controls` 时在输入框工具行联动；没装时保留原来的「分模型」横条。两种形态都不需要手改 YAML。
+1.3.1 起 Web UI 在两种形态上都提供：**总开关、真实模型分工、每个角色独立的思考强度按钮**。装了 `dsh-composer-model-controls` 时在输入框工具行联动；没装时保留原来的「分模型」横条。两种形态都不需要手改 YAML。
 
 它把一次会话拆成两个角色：
 
@@ -43,17 +43,17 @@ DeepSeek Harness（DSH）的分模型思考/执行插件：**强模型负责想�
 
 提示段把边界讲清楚：思考模型不接触工具，任何文件改动/命令/验证都必须由执行模型完成；`think` 的建议是参考，不是命令。技能里是更详细的使用时机与边界说明。
 
-### 4. Web UI：总开关 + 联动模式 / 原横条（1.3.0）
+### 4. Web UI：总开关 + 联动模式 / 原横条（1.3.1）
 
 客户端会检测同一 profile 里是否装了 `dsh-composer-model-controls`，自动二选一，不写额外配置。
 
 **装了它：联动模式。**
 
-工具行从左到右是：绿色总开关、`思 模型` chip、单独的 `思 high` 强度按钮、参考插件的执行 `high` chip、DSH 原生模型 chip。
+工具行从左到右是：绿色总开关、`思 模型` chip、带 sparkle 图标的思考强度按钮、参考插件的 gauge 执行 `high` chip、DSH 原生模型 chip。
 
-- **总开关**写入 `split-mind.config.enabled`，Host 实时暂停/恢复 `think`、自动预判与提示段；关闭后 UI 仍保留，随时可以重新打开。
+- **总开关**写入 `split-mind.config.enabled`，Host 实时暂停/恢复 `think`、自动预判与提示段；关闭后 UI 仍保留，split-mind 自己的控件变灰，随时可以重新打开。
 - **思考模型 chip**打开真实模型目录（自动挑选、provider 分组、搜索），不再夹带推理滑块；选中项写入 `thinker.provider / model`，下一轮生效。
-- **思考强度按钮**（`思 high`）打开独立的 `EffortMenu`，只改当前思考模型的 `reasoningEffort`，与模型选择解耦。
+- **思考强度按钮**（sparkle + `high`，右侧有细分隔线）打开独立的 `EffortMenu`，只改当前思考模型的 `reasoningEffort`，与模型选择解耦；参考插件的执行强度是 gauge 图标，两者不再看起来像重复按钮。
 - **执行侧**由参考插件的 effort chip 和 DSH 原生模型 chip 负责：参考插件管执行强度，原生座位管执行模型，两者共用 `ctx.modelDirectories`。
 - split-mind 在联动模式下不写 composer ring，避免和参考插件重复描边。
 
@@ -75,7 +75,7 @@ dsh plugin --profile web add dsh-composer-model-controls
 - **思考模型 + `思 high`**：模型按钮只选模型；强度按钮单独打开 `EffortMenu`，写入 `thinker.*`，下一轮生效。
 - **执行模型 + `执 high`**：模型通过 `modelDirectories.select` 切换当前会话执行模型，与原生模型座位双向同步；强度写入同一执行选择，立即生效。
 - 四条按钮互不覆盖；任一侧保存失败只显示错误，不阻塞另一侧。
-- 1280 宽度下单行显示完整信息；更窄时自动折成两行，隐藏 `分模型` 文字和 `智能预判`，不横向溢出。
+- 1280 宽度下单行显示完整信息；更窄时自动折成两行，隐藏 `分模型` 文字和 `智能预判`，不横向溢出；暂停时模型与强度按钮变灰。
 - 参考插件被移除或禁用后，刷新页面即可回到这条横条。
 
 > UI 依赖 `enabled` 与 `thinker.provider / model / reasoningEffort / maxTokens / timeoutMs` 是 `.volatile()` 配置字段。DSH 只把这些字段投影成可写表单；去掉 `volatile` 会让开关或思考侧退化成只读。
@@ -85,7 +85,7 @@ dsh plugin --profile web add dsh-composer-model-controls
 ### 方式一：本地 tarball（推荐）
 
 ```bash
-dsh plugin --profile web add ./dsh-split-mind-1.3.0.tgz
+dsh plugin --profile web add ./dsh-split-mind-1.3.1.tgz
 ```
 
 安装后**完全退出并重启** `dsh web`。首次安装可以在不启动的情况下验证组合：
@@ -105,7 +105,7 @@ dsh plugin --profile web add dsh-split-mind
 ### 方式三：Git 源码（公开仓库）
 
 ```bash
-dsh plugin --profile web add "github:XuanFeiboss/dsh-split-mind#v1.3.0"
+dsh plugin --profile web add "github:XuanFeiboss/dsh-split-mind#v1.3.1"
 ```
 
 Git 安装会在本地运行 `prepare` 构建脚本，pnpm 首次会要求你在 profile 的 `pnpm-workspace.yaml` 里写 `allowBuilds`；只对可信源码这么做。更省事的方式仍是上面的本地 tarball。
@@ -180,10 +180,10 @@ zstd -d -c "$DSH_HOME"/sessions/<workspace>/<session>/session.jsonl.zstd \
 - DSH `0.2.2-rc.5` + Node `22.23`：`web` profile 正常激活，无 peer/DSL 报错。
 - `headless` + 假 provider 端到端：自动预判 → 执行模型调用 `think` → 思考模型返回建议 → 执行模型完成最终答复；会话日志中预判笔记的 source 为 `split-mind`，assistant 消息仍只有执行模型。
 - `npm test`：12 个单测通过（10 个策略/消息裁剪 + 2 个 volatile 配置读取）；`npm run typecheck` / `npm run build` 通过。
-- Web UI 联动模式：装 `dsh-composer-model-controls@0.5.0` 后工具行显示「绿色开关 + 思 Fake Think + 思 high + 参考 high + 原生 Fake Think high」；1280/1024/900/800/720 宽度下原生模型名保持可见，640 才切 icon-only。
+- Web UI 联动模式：装 `dsh-composer-model-controls@0.5.0` 后工具行显示「绿色开关 + 思 Fake Think + sparkle high + 分隔线 + 参考 gauge high + 原生 Fake Think high」；1280/1024/900/800/720 宽度下原生模型名保持可见，640 才切 icon-only。
 - Web UI 回退模式：移除参考插件后原「分模型」横条恢复；1280 单行完整显示，1024/900/800/720 自动折两行且无横向溢出；开关、模型、强度均能写回。
 - 启动时 `enabled: false`：日志打印「已暂停」，Web UI 仍显示开关，点击后可恢复为 `true`。
-- 新 UI 截图见 `screenshots/1.3.0-联动模式-工具行.png`、`screenshots/1.3.0-联动模式-思考模型菜单.png`、`screenshots/1.3.0-联动模式-思考强度.png`、`screenshots/1.3.0-联动模式-已暂停.png`。
+- 新 UI 截图见 `screenshots/1.3.1-联动模式-工具行.png`、`screenshots/1.3.1-联动模式-思考模型菜单.png`、`screenshots/1.3.1-联动模式-思考强度.png`、`screenshots/1.3.1-联动模式-已暂停.png`。
 
 ## 已知边界
 
