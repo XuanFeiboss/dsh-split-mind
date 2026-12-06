@@ -11,7 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-skill'
-import { Config as ConfigSchema, type Config, configuredRoute, isArmed } from './config.js'
+import { Config as ConfigSchema, type Config, configuredRoute, isArmed, readConfig } from './config.js'
 import { registerAutoPlan } from './auto-plan.js'
 import { PROMPT_SECTION_NAME, SKILL_DESCRIPTION, SKILL_NAME, SKILL_WHEN_TO_USE, promptSectionText, skillContent } from './prompts.js'
 import { createThinkTool } from './tool.js'
@@ -26,13 +26,14 @@ function routeLabel(config: Config): string {
   return `${route.provider}/${model}`
 }
 
-export function apply(ctx: Context, config: Config): void {
+export function apply(ctx: Context, rawConfig: Config): void {
+  const config = readConfig(rawConfig)
   if (!isArmed(config)) {
     console.log('[split-mind] 未武装：enabled=false 或 thinker.provider 为空，不注册任何能力')
     return
   }
 
-  const getConfig = (): Config => config
+  const getConfig = (): Config => readConfig(rawConfig)
   const label = routeLabel(config)
   const thinkEnabled = config.thinkTool
 
@@ -40,7 +41,12 @@ export function apply(ctx: Context, config: Config): void {
     ctx.systemPrompt.section({
       name: PROMPT_SECTION_NAME,
       order: -46,
-      text: promptSectionText(config, label, thinkEnabled),
+      // Read live so a composer-bar route change is reflected on the next turn
+      // without reloading the plugin.
+      text: () => {
+        const live = readConfig(rawConfig)
+        return promptSectionText(live, routeLabel(live), live.thinkTool)
+      },
     })
   }
 

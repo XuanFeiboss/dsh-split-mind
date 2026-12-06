@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0 — 2026-12-06
+
+### 新增
+
+- **Web UI 双模型条**：输入框下方新增 Codex 风格紧凑状态条，左侧「思考」胶囊、右侧「执行」胶囊，可同时查看并独立调节两个模型。
+- 思考胶囊：支持「自动挑选」、按 provider 分组选模型、推理档位 chips（默认 / low / high / max），写入 `split-mind.config.thinker.*`，下一轮生效。
+- 执行胶囊：通过 `modelDirectories.select` 切换当前会话执行模型，与原生模型座位双向同步，立即生效。
+- 两个方向互不覆盖；任一侧保存失败时条带显示简短错误，详情在 `title`，不阻塞另一侧。
+- 客户端模块按 DSH classic script + CJS factory 格式构建（`window.__ModuleLoader__.load`），支持 `dsh.client` 注入。
+
+### 修复与调整
+
+- `thinker.provider / model / reasoningEffort / maxTokens / timeoutMs` 标为 `.volatile()`，使 DSH settings 投影出可写表单；新增 `readConfig` 解包 `Volatile<T>`，保证 UI 写入后 Host 下一轮立即读到新值。
+- 动态系统提示段每次 assembly 重新读取配置，避免 UI 改路由后提示仍显示旧模型。
+- 执行侧切换模型时补齐测试 provider 的 `contextWindow`，避免已有上下文的会话触发 `MODEL_SWITCH_COMPACTION_FAILED`。
+- 条带使用 `flex: 1 1 0%; min-width: 0` 填充 composer dock 剩余宽度；窄屏隐藏辅助标签，避免横向溢出。
+
+### 兼容
+
+- Host 侧 `think` 工具、自动预判、系统提示段与 `split-mind` 技能行为与 1.0.0 一致；1.1.0 为增量 UI 版本。
+- 仍需 DSH `>=0.2.0 <0.3.0`、Node `^22.19 || >=24`。
+
 ## 1.0.0 — 2026-12-06
 
 首个版本。

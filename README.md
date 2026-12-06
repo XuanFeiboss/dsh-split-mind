@@ -4,6 +4,8 @@
 
 DeepSeek Harness（DSH）的分模型思考/执行插件：**强模型负责想，当前会话模型负责做**。
 
+1.1.0 起在 Web UI 的输入框下方提供一条 Codex 风格的**双模型调节条**，可以在同一个位置分别切换「思考模型」和「执行模型」，无需手改 YAML。
+
 它把一次会话拆成两个角色：
 
 - **思考模型（Thinker）**：独立的一次侧调用，读取完整会话、工具结果与当前工具清单，负责规划、诊断、方案权衡和完成前复核；不接触工具，不改文件。
@@ -11,7 +13,7 @@ DeepSeek Harness（DSH）的分模型思考/执行插件：**强模型负责想�
 
 这样可以用 `deepseek-v4-pro` 这类更强（或更贵）的模型承担推理，把多步工具执行留给 `deepseek-flash` 这类更快/更便宜的模型。
 
-## 三个能力
+## 四个能力
 
 ### 1. `think` 工具（按需咨询）
 
@@ -41,12 +43,28 @@ DeepSeek Harness（DSH）的分模型思考/执行插件：**强模型负责想�
 
 提示段把边界讲清楚：思考模型不接触工具，任何文件改动/命令/验证都必须由执行模型完成；`think` 的建议是参考，不是命令。技能里是更详细的使用时机与边界说明。
 
+### 4. Web UI 双模型条（1.1.0）
+
+输入框下方的 composer dock 会出现一条紧凑状态条，左右两个胶囊分别对应两个角色：
+
+```text
+● 分模型   思考 [ 自动挑选 ⌄ ]  →  执行 [ deepseek-flash · low ⌄ ]        智能预判
+```
+
+- **思考胶囊**：选择思考模型。菜单顶部有「自动挑选」（优先 pro / reasoner，找不到回退执行模型），下面按 provider 分组列出可用模型；模型支持推理档位时，菜单顶部会出现「默认 / low / high …」chips。选择结果写入 `split-mind.config.thinker.*`，**下一轮生效**。
+- **执行胶囊**：切换当前会话的执行模型，走与原生模型座位相同的 `modelDirectories.select` 路径，因此两处显示始终同步；切换后立即作用于后续轮次。
+- **互不干扰**：两个胶囊各自持有自己的选择，改思考模型不会覆盖执行模型，反之亦然。
+- 条带只在已有 session 的会话里出现（空白新会话发送第一条消息后挂载）；思考侧配置不可写时显示「未接入」，不会阻塞执行侧。
+- 窄屏下会优先保留模型名并隐藏「分模型」「智能预判」等辅助标签；模型菜单支持搜索、上下键和 Escape 关闭。
+
+> UI 依赖插件把 `thinker.provider / model / reasoningEffort / maxTokens / timeoutMs` 标成 `.volatile()` 配置字段。DSH 只把这些字段投影成可写表单，因此请不要在自定义构建里去掉 `volatile`，否则思考胶囊会退化成只读。
+
 ## 安装
 
 ### 方式一：本地 tarball（推荐）
 
 ```bash
-dsh plugin --profile web add ./dsh-split-mind-1.0.0.tgz
+dsh plugin --profile web add ./dsh-split-mind-1.1.0.tgz
 ```
 
 安装后**完全退出并重启** `dsh web`。首次安装可以在不启动的情况下验证组合：
@@ -66,14 +84,14 @@ dsh plugin --profile web add dsh-split-mind
 ### 方式三：Git 源码（公开仓库）
 
 ```bash
-dsh plugin --profile web add "github:XuanFeiboss/dsh-split-mind#v1.0.0"
+dsh plugin --profile web add "github:XuanFeiboss/dsh-split-mind#v1.1.0"
 ```
 
 Git 安装会在本地运行 `prepare` 构建脚本，pnpm 首次会要求你在 profile 的 `pnpm-workspace.yaml` 里写 `allowBuilds`；只对可信源码这么做。更省事的方式仍是上面的本地 tarball。
 
 ## 配置
 
-所有参数都在插件行上，默认值见 `cordis.patch.yml`。在 `$DSH_HOME/profiles/web/cordis.patch.yml` 里按 id 覆盖（**整行 config 替换，不是深合并**，未写的键会用 schema 默认值）：
+所有参数都在插件行上，默认值见 `cordis.patch.yml`。日常改思考模型/档位可以直接用上面的 UI；如果要改自动预判、超时、上下文预算等 Host 参数，在 `$DSH_HOME/profiles/web/cordis.patch.yml` 里按 id 覆盖（**整行 config 替换，不是深合并**，未写的键会用 schema 默认值）：
 
 ```yaml
 - patch:
@@ -119,6 +137,7 @@ Git 安装会在本地运行 `prepare` 构建脚本，pnpm 首次会要求你在
 
 跑一个需要多步工具的任务，然后在 Web UI 里：
 
+- 输入框下方应出现「分模型 / 思考 / 执行」状态条；点开两个胶囊应能分别切换模型，条带立即更新；
 - 每个用户轮次开始时应出现一条 `<split-mind-plan>` 上下文；
 - 执行模型调用 `think` 时应出现「🧠 思考中」→「🧠 思考模型建议」卡片；
 - 设置 `debug: true` 后，终端会打印思考调用耗时与字数（不打印正文）。
@@ -137,7 +156,8 @@ zstd -d -c "$DSH_HOME"/sessions/<workspace>/<session>/session.jsonl.zstd \
 
 - DSH `0.2.2-rc.5` + Node `22.23`：`web` profile 正常激活，无 peer/DSL 报错。
 - `headless` + 假 provider 端到端：自动预判 → 执行模型调用 `think` → 思考模型返回建议 → 执行模型完成最终答复；会话日志中预判笔记的 source 为 `split-mind`，assistant 消息仍只有执行模型。
-- `npm test`：9 个策略/消息裁剪单测通过；`npm run typecheck` 通过。
+- `npm test`：12 个单测通过（10 个策略/消息裁剪 + 2 个 volatile 配置读取）；`npm run typecheck` 通过。
+- Web UI：`0.2.2-rc.5` 真实 profile 中验证条带渲染、思考侧模型/推理档位切换、执行侧双向切换、两侧互不覆盖；1280 / 1024 / 720 宽度下无横向溢出、无 pageerror。
 
 ## 已知边界
 
@@ -160,6 +180,10 @@ npm run build
 - `src/tool.ts`：`think` 工具。
 - `src/auto-plan.ts`：`agent/pre-step` 注入。
 - `src/prompts.ts`：所有模型/用户文案。
+- `src/client/index.tsx`：Web 客户端入口，注册 `conversation.composer.dock`，连接模型目录与配置表单。
+- `src/client/SplitMindBar.tsx`：双模型条与两个胶囊。
+- `src/client/ModelMenu.tsx`：模型/推理档位菜单（portal、搜索、键盘导航）。
+- `src/client/styles.ts`：使用 DSH 主题 token 的全局样式。
 
 ## License
 

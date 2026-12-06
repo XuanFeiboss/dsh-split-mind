@@ -6,6 +6,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import type { Volatile } from '@deepseek-ai/cosmokit'
 
 /** 思考模型路由；model 留空时在运行时自动挑选。 */
 export interface ThinkerRoute {
@@ -47,14 +48,14 @@ export interface Config {
   debug: boolean
 }
 
-export const Config: z<Config> = z.object({
+export const Config = z.object({
   enabled: z.boolean().default(true).description('总开关：关闭后不注册 think 工具、提示段与技能，也不自动预判'),
   thinker: z.object({
-    provider: z.string().default('deepseek-official').description('思考模型所在的 provider 路由名'),
-    model: z.string().default('').description('思考模型 id；留空自动挑选 pro / reasoner，找不到则回退执行模型'),
-    reasoningEffort: z.string().default('').description('思考模型推理档位（如 high、max）；留空走模型默认'),
-    maxTokens: z.number().default(2048).min(128).max(128000).description('单次思考调用的最大输出 token'),
-    timeoutMs: z.number().default(120000).min(5000).max(600000).description('单次思考调用的超时（毫秒）'),
+    provider: z.string().default('deepseek-official').description('思考模型所在的 provider 路由名').volatile(),
+    model: z.string().default('').description('思考模型 id；留空自动挑选 pro / reasoner，找不到则回退执行模型').volatile(),
+    reasoningEffort: z.string().default('').description('思考模型推理档位（如 high、max）；留空走模型默认').volatile(),
+    maxTokens: z.number().default(2048).min(128).max(128000).description('单次思考调用的最大输出 token').volatile(),
+    timeoutMs: z.number().default(120000).min(5000).max(600000).description('单次思考调用的超时（毫秒）').volatile(),
   }).default({
     provider: 'deepseek-official',
     model: '',
@@ -72,7 +73,7 @@ export const Config: z<Config> = z.object({
   maxToolResultChars: z.number().default(6000).min(0).max(200000).description('发给思考模型的单条工具结果最大字符数；0 不截断'),
   language: z.union(['auto', 'zh', 'en']).default('auto').description('思考输出语言；auto 跟随用户最新消息'),
   debug: z.boolean().default(false).description('输出诊断日志（只记录长度与耗时，不记录正文）'),
-})
+}) as unknown as z<Config>
 
 export interface ArmedRoute {
   readonly provider: string
@@ -109,5 +110,34 @@ export function armedRoute(config: Config, resolved: { provider: string; model: 
       : { reasoningEffort: resolved.reasoningEffort }),
     maxTokens: config.thinker.maxTokens,
     timeoutMs: config.thinker.timeoutMs,
+  }
+}
+
+
+/**
+ * Project the live config into plain values.
+ *
+ * The five thinker fields are `volatile()` refs so the composer bar can edit
+ * them through the settings form; their `.get()` snapshot is what the request
+ * path should use. Plain configs (tests, headless callers) pass through.
+ */
+export function readConfig(config: Config): Config {
+  const raw = (config as unknown as { thinker?: Partial<Record<keyof ThinkerRoute, unknown>> }).thinker
+  if (raw === undefined) return config
+  const unwrap = <T>(value: unknown, fallback: T): T => {
+    if (value !== null && typeof value === 'object' && typeof (value as Volatile<T>).get === 'function') {
+      return ((value as Volatile<T>).get() as T | undefined) ?? fallback
+    }
+    return (value as T | undefined) ?? fallback
+  }
+  return {
+    ...config,
+    thinker: {
+      provider: unwrap(raw.provider, 'deepseek-official'),
+      model: unwrap(raw.model, ''),
+      reasoningEffort: unwrap(raw.reasoningEffort, ''),
+      maxTokens: unwrap(raw.maxTokens, 2048),
+      timeoutMs: unwrap(raw.timeoutMs, 120000),
+    },
   }
 }
