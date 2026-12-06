@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.3.0 — 2026-12-06
+
+### 新增
+
+- **Web UI 总开关**：联动工具行和原横条都加入绿色 `分模型` 开关，写入 `split-mind.config.enabled`。关闭后 Host 实时暂停 `think`、自动预判与提示段，UI 仍保留，可随时重新打开；启动时 `enabled: false` 也会显示开关。
+- **真实模型分工**：思考模型按钮改为打开真实模型目录，只负责选 `thinker.provider / model`；执行模型在联动模式用 DSH 原生模型 chip，在原横条用 `modelDirectories.select`。
+- **思考/执行独立强度按钮**：联动行显示 `思 high`，原横条显示 `思 high` / `执 high`；强度按钮打开独立的 `EffortMenu`，模型菜单不再夹带推理滑块。
+- 新增 `PowerSwitch` 与 `EffortMenu` 两个客户端组件；`ModelMenu` / `LegacyModelMenu` 支持 `showEffort={false}`。
+- 开关与选择都带乐观更新：点击立即反馈，保存失败回滚并显示错误。
+
+### 修复与调整
+
+- `enabled` 改为 `.volatile()`，`readConfig` 解包后 Host 每轮读取 live 值；启动时不再因为 `enabled: false` 跳过 UI 注册。
+- 联动行去掉 `思考` 长角色名，改用 `思`，并用 scoped 紧凑 padding 抵消宽度，保证原生模型名在 720px 以上仍可见。
+- 原横条支持窄屏折行：1280px 单行，1024/900/800/720px 自动两行，隐藏 `分模型` 文字与 `智能预判`，不再把模型按钮压成 16px。
+- 暂停时 `think` 工具仍注册，但调用直接返回「分模型已暂停」，避免重开开关需要重启 DSH。
+- 原横条的思考/执行强度按钮从 `强度 high` 改为 `思 high` / `执 high`，在窄屏更省宽度，也和联动行一致。
+
+### 兼容
+
+- Host 侧 `think` 工具、自动预判、系统提示段在 `enabled: true` 时行为与 1.2.0 一致。
+- 仍需 DSH `>=0.2.0 <0.3.0`、Node `^22.19 || >=24`；`dsh-composer-model-controls@0.5.0` 仍为可选联动增强。
+
 ## 1.2.0 — 2026-12-06
 
 ### 新增

@@ -31,6 +31,8 @@ export interface ModelMenuProps {
   autoSelected: boolean
   error: string | null
   busy: boolean
+  /** Set false when a dedicated effort trigger owns reasoning strength. */
+  showEffort?: boolean
   onSelect(selection: MenuSelection): void
   onClose(): void
 }
@@ -46,7 +48,7 @@ function badgeText(badge: { text: string | Record<string, string> } | undefined)
 }
 
 export function ModelMenu(props: ModelMenuProps) {
-  const { mode, anchor, groups, failures, status, current, autoSelected, error, busy, onSelect, onClose } = props
+  const { mode, anchor, groups, failures, status, current, autoSelected, error, busy, showEffort = true, onSelect, onClose } = props
   const [query, setQuery] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -193,7 +195,7 @@ export function ModelMenu(props: ModelMenuProps) {
         />
       )}
       {error !== null && <div className="split-mind-menu-error" role="alert">{error}</div>}
-      {efforts.length > 0 && (
+      {showEffort && efforts.length > 0 && (
         <div className="split-mind-efforts">
           <span className="split-mind-efforts-label">推理</span>
           <button

@@ -23,7 +23,7 @@ export interface ThinkerRoute {
 }
 
 export interface Config {
-  /** 总开关：关闭后不注册 think 工具、提示段、技能，也不做自动预判。 */
+  /** 总开关：关闭后暂停 think 工具、自动预判与提示段，可在 Web UI 实时切换。 */
   enabled: boolean
   thinker: ThinkerRoute
   /** 自动预判：off 关闭；smart 只对复杂请求；always 每个用户轮次都预判。 */
@@ -49,7 +49,7 @@ export interface Config {
 }
 
 export const Config = z.object({
-  enabled: z.boolean().default(true).description('总开关：关闭后不注册 think 工具、提示段与技能，也不自动预判'),
+  enabled: z.boolean().default(true).description('总开关：关闭后暂停 think 工具、自动预判与提示段（UI 开关可实时切换）').volatile(),
   thinker: z.object({
     provider: z.string().default('deepseek-official').description('思考模型所在的 provider 路由名').volatile(),
     model: z.string().default('').description('思考模型 id；留空自动挑选 pro / reasoner，找不到则回退执行模型').volatile(),
@@ -130,8 +130,10 @@ export function readConfig(config: Config): Config {
     }
     return (value as T | undefined) ?? fallback
   }
+  const enabledRaw = (config as unknown as { enabled?: unknown }).enabled
   return {
     ...config,
+    enabled: unwrap(enabledRaw, true),
     thinker: {
       provider: unwrap(raw.provider, 'deepseek-official'),
       model: unwrap(raw.model, ''),

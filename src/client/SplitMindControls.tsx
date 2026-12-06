@@ -1,14 +1,13 @@
 /**
- * Linked-mode thinker chip.
+ * Linked-mode thinker controls.
  *
- * This row is only shown when `dsh-composer-model-controls` is installed: that
- * companion owns the executor's reasoning-effort chip and the composer ring,
- * while DSH's native model seat owns executor model selection. We add the one
- * route it does not cover — the thinker — in the same composer tool row.
+ * Shown only when `dsh-composer-model-controls` is installed: the companion
+ * owns the executor effort chip and the composer ring, DSH's native model seat
+ * owns executor model selection, and this row adds the missing half — a master
+ * switch, the thinker model, and a dedicated thinker strength button.
  *
- * Without the companion, the CSS hides this row and the original split-mind
- * dock (`conversation.composer.dock`) stays visible, so nothing changes for
- * existing users.
+ * Without the companion the CSS hides this row and the original split-mind
+ * dock (`conversation.composer.dock`) stays visible with both roles.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -16,7 +15,9 @@ import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
-import { ModelMenu, type MenuCurrent, type MenuSelection } from './ModelMenu.js'
+import { ModelMenu, type MenuCurrent, type MenuSelection, toneFor } from './ModelMenu.js'
+import { EffortMenu } from './EffortMenu.js'
+import { PowerSwitch } from './PowerSwitch.js'
 import type { SplitMindControlsInjected, SplitMindSettings, ThinkerSelection } from './types.js'
 
 type ControlsProps = InjectFace<SplitMindControlsInjected>
@@ -33,16 +34,6 @@ function findModel(groups: readonly ModelProviderGroup[], current: MenuCurrent |
 function modelLabel(groups: readonly ModelProviderGroup[], current: MenuCurrent | null, fallback: string): string {
   if (current === null || current.model === '') return fallback
   return findModel(groups, current)?.name ?? current.model
-}
-
-function effortLabel(groups: readonly ModelProviderGroup[], current: MenuCurrent | null): string | undefined {
-  if (current === null || current.model === '') return undefined
-  const model = findModel(groups, current)
-  const effort = current.reasoningEffort === undefined || current.reasoningEffort === ''
-    ? model?.reasoning?.defaultEffort
-    : current.reasoningEffort
-  if (effort === undefined || effort === '') return undefined
-  return model?.reasoning?.efforts.find(entry => entry.id === effort)?.name ?? effort
 }
 
 function ThinkerIcon() {
@@ -70,17 +61,26 @@ export function SplitMindControls({
   useDirectory,
   useSettings,
   saveThinker,
+  saveEnabled,
 }: ControlsProps) {
   const directory = useDirectory((snapshot: ModelDirectoryState) => snapshot)
   const settings = useSettings((snapshot: ConfigFormSnapshot<SplitMindSettings>) => snapshot)
   const [menu, setMenu] = useState(false)
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
+  const [effortMenu, setEffortMenu] = useState(false)
+  const [effortAnchor, setEffortAnchor] = useState<DOMRect | null>(null)
   const [busy, setBusy] = useState(false)
+  const [powerBusy, setPowerBusy] = useState(false)
+  const [powerOverride, setPowerOverride] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [powerError, setPowerError] = useState<string | null>(null)
   const [optimistic, setOptimistic] = useState<ThinkerSelection | null>(null)
   const chipRef = useRef<HTMLButtonElement>(null)
+  const effortRef = useRef<HTMLButtonElement>(null)
 
   const thinker = settings.value?.thinker
+  const persistedEnabled = settings.value?.enabled !== false
+  const enabled = powerOverride ?? persistedEnabled
   const effective = optimistic ?? {
     provider: thinker?.provider ?? 'deepseek-official',
     model: thinker?.model ?? '',
@@ -94,7 +94,23 @@ export function SplitMindControls({
   }), [effective])
   const groups = directory.groups
   const name = isAuto ? '自动挑选' : modelLabel(groups, current, '未配置')
-  const effort = isAuto ? undefined : effortLabel(groups, current)
+  const model = findModel(groups, current)
+  const efforts = model?.reasoning?.efforts ?? []
+  const defaultEffort = model?.reasoning?.defaultEffort
+  const explicitEffort = effective.reasoningEffort
+  const effectiveEffort = explicitEffort === undefined || explicitEffort === ''
+    ? defaultEffort
+    : explicitEffort
+  const effortName = effectiveEffort === undefined || effectiveEffort === ''
+    ? '默认'
+    : efforts.find(entry => entry.id === effectiveEffort)?.name ?? effectiveEffort
+  const effortTone = efforts.length === 0 || effectiveEffort === undefined
+    ? undefined
+    : toneFor(
+        efforts.find(entry => entry.id === effectiveEffort) ?? efforts[0]!,
+        Math.max(0, efforts.findIndex(entry => entry.id === effectiveEffort)),
+        efforts,
+      )
 
   // The settings form round-trip can take a beat; keep the chip on the chosen
   // route immediately and drop the optimistic copy once the form confirms it.
@@ -119,12 +135,30 @@ export function SplitMindControls({
     }
     setMenu(true)
     setAnchor(element.getBoundingClientRect())
+    setEffortMenu(false)
     setError(null)
   }, [menu])
+
+  const openEffort = useCallback((element: HTMLButtonElement | null): void => {
+    if (element === null) return
+    if (effortMenu) {
+      setEffortMenu(false)
+      return
+    }
+    setEffortMenu(true)
+    setEffortAnchor(element.getBoundingClientRect())
+    setMenu(false)
+    setError(null)
+  }, [effortMenu])
 
   const close = useCallback((): void => {
     setMenu(false)
     chipRef.current?.focus()
+  }, [])
+
+  const closeEffort = useCallback((): void => {
+    setEffortMenu(false)
+    effortRef.current?.focus()
   }, [])
 
   const apply = useCallback(async (selection: MenuSelection): Promise<void> => {
@@ -171,10 +205,36 @@ export function SplitMindControls({
     }
   }, [current, saveThinker])
 
+  useEffect(() => {
+    if (powerOverride !== null && persistedEnabled === powerOverride) setPowerOverride(null)
+  }, [persistedEnabled, powerOverride])
+
+  const togglePower = useCallback(async (next: boolean): Promise<void> => {
+    setPowerBusy(true)
+    setPowerError(null)
+    setPowerOverride(next)
+    const result = await saveEnabled(next)
+    setPowerBusy(false)
+    if (!result.ok) {
+      setPowerOverride(null)
+      setPowerError(result.error)
+    }
+  }, [saveEnabled])
+
   if (!available) return null
 
+  const surfaceError = powerError ?? error
+
   return (
-    <div className="sm-row sm-row-thinker" role="group" aria-label="分模型思考路由">
+    <div className="sm-row sm-row-thinker" role="group" aria-label="分模型思考路由" data-off={!enabled ? 'true' : undefined}>
+      <PowerSwitch
+        checked={enabled}
+        busy={powerBusy}
+        disabled={settings.status !== 'ready'}
+        label=""
+        onToggle={next => { void togglePower(next) }}
+      />
+
       <button
         ref={chipRef}
         type="button"
@@ -182,24 +242,45 @@ export function SplitMindControls({
         data-open={menu ? 'true' : undefined}
         aria-haspopup="dialog"
         aria-expanded={menu}
-        aria-label={`思考模型：${name}${effort === undefined ? '' : `，推理 ${effort}`}`}
+        aria-label={`思考模型：${name}`}
         title={settings.status === 'unavailable'
           ? 'split-mind 配置未暴露给当前 profile'
-          : `思考模型：${current.provider} / ${isAuto ? '自动挑选' : current.model}${effort === undefined ? '' : ` · ${effort}`}`}
+          : `思考模型：${current.provider} / ${isAuto ? '自动挑选' : current.model}`}
         disabled={busy || settings.status !== 'ready'}
         onMouseDown={event => event.preventDefault()}
         onClick={event => open(event.currentTarget)}
       >
         <span className="sm-chip-icon"><ThinkerIcon /></span>
-        <span className="sm-chip-role">思考</span>
+        <span className="sm-chip-role" title="思考模型">思</span>
         <span className="sm-chip-text">
           {settings.status === 'loading' ? '读取中…' : settings.status === 'unavailable' ? '未接入' : name}
         </span>
-        {effort !== undefined && <span className="sm-chip-effort">{effort}</span>}
         <Chevron />
       </button>
 
-      {error !== null && !menu && <span className="sm-error-dot" title={error}>!</span>}
+      {!isAuto && efforts.length > 0 && (
+        <button
+          ref={effortRef}
+          type="button"
+          className="sm-effort-trigger"
+          data-open={effortMenu ? 'true' : undefined}
+          data-tone={effortTone !== undefined ? 'true' : undefined}
+          style={effortTone === undefined ? undefined : { '--sm-tone': effortTone } as React.CSSProperties}
+          aria-haspopup="dialog"
+          aria-expanded={effortMenu}
+          aria-label={`思考强度：${effortName}`}
+          title={`思考强度：${effortName}`}
+          disabled={busy}
+          onMouseDown={event => event.preventDefault()}
+          onClick={event => openEffort(event.currentTarget)}
+        >
+          <span className="sm-effort-prefix">思</span>
+          <span className="sm-effort-trigger-value">{effortName}</span>
+          <Chevron />
+        </button>
+      )}
+
+      {surfaceError !== null && !menu && !effortMenu && <span className="sm-error-dot" title={surfaceError}>!</span>}
 
       {menu && anchor !== null && (
         <ModelMenu
@@ -212,9 +293,28 @@ export function SplitMindControls({
           autoSelected={isAuto}
           error={error}
           busy={busy}
+          showEffort={false}
           onSelect={selection => { void apply(selection) }}
-          onEffort={value => { void applyEffort(value) }}
+          onEffort={() => {}}
           onClose={close}
+        />
+      )}
+
+      {effortMenu && effortAnchor !== null && (
+        <EffortMenu
+          anchor={effortAnchor}
+          title="思考强度"
+          modelName={name}
+          efforts={efforts}
+          current={explicitEffort}
+          defaultEffort={defaultEffort}
+          busy={busy}
+          error={error}
+          onPick={value => {
+            setEffortMenu(false)
+            void applyEffort(value)
+          }}
+          onClose={closeEffort}
         />
       )}
     </div>

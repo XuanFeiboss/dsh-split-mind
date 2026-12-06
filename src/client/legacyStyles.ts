@@ -13,8 +13,10 @@ export const LEGACY_CSS = String.raw`
 
 .split-mind-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  row-gap: 3px;
   min-height: 27px;
   padding: 1px 2px;
   color: var(--dsw-alias-label-secondary, #5f6368);
@@ -56,9 +58,10 @@ export const LEGACY_CSS = String.raw`
 
 .split-mind-trigger {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
+  min-width: 88px;
   gap: 5px;
-  min-width: 0;
   max-width: 46vw;
   height: 24px;
   padding: 0 7px;
@@ -124,6 +127,10 @@ export const LEGACY_CSS = String.raw`
   transform: rotate(180deg);
 }
 
+.split-mind-effort-trigger {
+  flex: 0 0 auto;
+}
+
 .split-mind-arrow {
   flex: none;
   color: var(--dsw-alias-label-dimmed, #b6bbc3);
@@ -137,7 +144,7 @@ export const LEGACY_CSS = String.raw`
 
 .split-mind-plan {
   flex: none;
-  padding: 0 4px;
+  padding: 0 2px;
   color: var(--dsw-alias-label-caption, #9aa0a6);
   font-size: 11px;
   white-space: nowrap;
@@ -381,6 +388,16 @@ export const LEGACY_CSS = String.raw`
   to { transform: rotate(360deg); }
 }
 
+@media (max-width: 1320px) {
+  .split-mind-bar {
+    gap: 5px;
+  }
+
+  .split-mind-spacer {
+    display: none;
+  }
+}
+
 @media (max-width: 1120px) {
   /* Keep both model names legible; the lead mark and plan label are auxiliary. */
   .split-mind-lead,
@@ -395,5 +412,19 @@ export const LEGACY_CSS = String.raw`
   .split-mind-chevron,
   .split-mind-trigger { transition: none; }
   .split-mind-loading { animation-duration: 2400ms; }
+}
+
+/* Narrow composers give the dock ~260px; the five controls cannot share one
+   line. Drop decorative pieces and let the bar wrap into two tidy lines. */
+@media (max-width: 1120px) {
+  .split-mind-bar {
+    gap: 4px;
+  }
+
+  .split-mind-dock .sm-power-label,
+  .split-mind-arrow,
+  .split-mind-spacer {
+    display: none;
+  }
 }
 `

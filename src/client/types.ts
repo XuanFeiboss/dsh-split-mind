@@ -42,6 +42,7 @@ export interface SplitMindBarInjected {
   }
   selectExecutor(selection: ModelSelection): Promise<ActionResult>
   saveThinker(selection: ThinkerSelection): Promise<ActionResult>
+  saveEnabled(enabled: boolean): Promise<ActionResult>
 }
 
 /** Data and verbs injected into the linked composer control row. */
@@ -58,6 +59,8 @@ export interface SplitMindControlsInjected {
   selectExecutor(selection: ModelSelection): Promise<ActionResult>
   /** Persist the thinker route into the plugin's profile config. */
   saveThinker(selection: ThinkerSelection): Promise<ActionResult>
+  /** Flip the live split-mind master switch. */
+  saveEnabled(enabled: boolean): Promise<ActionResult>
 }
 
 /** Catalog groups plus their failures, passed to the menu. */

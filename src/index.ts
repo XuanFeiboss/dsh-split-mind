@@ -11,7 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-skill'
-import { Config as ConfigSchema, type Config, configuredRoute, isArmed, readConfig } from './config.js'
+import { Config as ConfigSchema, type Config, configuredRoute, readConfig } from './config.js'
 import { registerAutoPlan } from './auto-plan.js'
 import { PROMPT_SECTION_NAME, SKILL_DESCRIPTION, SKILL_NAME, SKILL_WHEN_TO_USE, promptSectionText, skillContent } from './prompts.js'
 import { createThinkTool } from './tool.js'
@@ -28,8 +28,8 @@ function routeLabel(config: Config): string {
 
 export function apply(ctx: Context, rawConfig: Config): void {
   const config = readConfig(rawConfig)
-  if (!isArmed(config)) {
-    console.log('[split-mind] 未武装：enabled=false 或 thinker.provider 为空，不注册任何能力')
+  if (config.thinker.provider.trim() === '') {
+    console.log('[split-mind] 未部署：thinker.provider 为空，不注册任何能力')
     return
   }
 
@@ -45,7 +45,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
       // without reloading the plugin.
       text: () => {
         const live = readConfig(rawConfig)
-        return promptSectionText(live, routeLabel(live), live.thinkTool)
+        return live.enabled ? promptSectionText(live, routeLabel(live), live.thinkTool) : ''
       },
     })
   }
@@ -70,7 +70,7 @@ export function apply(ctx: Context, rawConfig: Config): void {
   ctx.effect(() => disposeAutoPlan, 'split-mind: auto plan')
 
   console.log(
-    `[split-mind] 已启用：思考=${label}；自动预判=${config.autoPlan}；`
-    + `think 工具=${thinkEnabled ? '开' : '关'}；子智能体=${config.applyToSubagents ? '开' : '关'}`,
+    `[split-mind] ${config.enabled ? '已启用' : '已暂停'}：思考=${label}；自动预判=${config.autoPlan}；`
+    + `think 工具=${thinkEnabled ? (config.enabled ? '开' : '开·已暂停') : '关'}；子智能体=${config.applyToSubagents ? '开' : '关'}`,
   )
 }

@@ -40,6 +40,8 @@ export interface ModelMenuProps {
   autoSelected: boolean
   error: string | null
   busy: boolean
+  /** Set false when a dedicated effort trigger owns reasoning strength. */
+  showEffort?: boolean
   onSelect(selection: MenuSelection): void
   onEffort(effort: string | undefined): void
   onClose(): void
@@ -111,7 +113,7 @@ function findModel(groups: readonly ModelProviderGroup[], current: MenuCurrent |
 
 export function ModelMenu(props: ModelMenuProps) {
   const {
-    mode, anchor, groups, failures, status, current, autoSelected, error, busy, onSelect, onEffort, onClose,
+    mode, anchor, groups, failures, status, current, autoSelected, error, busy, showEffort = true, onSelect, onEffort, onClose,
   } = props
   const [query, setQuery] = useState('')
   const [pendingEffort, setPendingEffort] = useState<string | null | undefined>(undefined)
@@ -329,7 +331,7 @@ export function ModelMenu(props: ModelMenuProps) {
         <span className="sm-menu-value" title={valueLabel}>{valueLabel}</span>
       </div>
 
-      {efforts.length > 0 && !auto && (
+      {showEffort && efforts.length > 0 && !auto && (
         <div className="sm-effort">
           <div className="sm-effort-head">
             <span className="sm-effort-label">推理强度</span>
@@ -380,7 +382,7 @@ export function ModelMenu(props: ModelMenuProps) {
         </div>
       )}
 
-      {!auto && efforts.length === 0 && currentModel !== undefined && (
+      {showEffort && !auto && efforts.length === 0 && currentModel !== undefined && (
         <div className="sm-no-effort">该模型未声明推理档位</div>
       )}
 

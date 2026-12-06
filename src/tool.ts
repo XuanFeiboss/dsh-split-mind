@@ -80,6 +80,13 @@ export function createThinkTool(ctx: Context, getConfig: () => Config) {
     },
     async execute(args, exec) {
       const config = getConfig()
+      if (!config.enabled) {
+        return {
+          ok: false,
+          thinker: '(off)',
+          errorMessage: '分模型已暂停：请在输入框的「分模型」开关中重新启用，或把 split-mind.config.enabled 设为 true。',
+        } satisfies ThinkValue
+      }
       const agent = exec.agent as Agent | undefined
       if (agent === undefined) {
         return {

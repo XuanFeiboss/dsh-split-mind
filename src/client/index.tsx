@@ -95,6 +95,18 @@ export function apply(ctx: Context): void {
       }
     }
 
+    const saveEnabled = async (enabled: boolean): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (!form.getSnapshot().writable) return { ok: false, error: '当前 profile 不允许写入插件配置' }
+      try {
+        const accepted = await form.mutate([{ op: 'set', path: ['enabled'], value: enabled }])
+        return accepted
+          ? { ok: true }
+          : { ok: false, error: '配置写入被拒绝，可能被其他窗口修改；请重试' }
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : String(error) }
+      }
+    }
+
     let directory: ReturnType<typeof ctx.modelDirectories.directoryFor>
     try {
       directory = ctx.modelDirectories.directoryFor(sessionId as SessionId)
@@ -111,6 +123,7 @@ export function apply(ctx: Context): void {
         },
         selectExecutor: async () => ({ ok: false, error: message }),
         saveThinker,
+        saveEnabled,
       }
     }
 
@@ -131,6 +144,7 @@ export function apply(ctx: Context): void {
         }
       },
       saveThinker,
+      saveEnabled,
     }
   }
 
