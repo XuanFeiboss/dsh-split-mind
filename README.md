@@ -1,5 +1,7 @@
 # dsh-split-mind
 
+[![GitHub](https://img.shields.io/badge/GitHub-XuanFeiboss%2Fdsh--split--mind-181717?logo=github)](https://github.com/XuanFeiboss/dsh-split-mind)
+
 DeepSeek Harness（DSH）的分模型思考/执行插件：**强模型负责想，当前会话模型负责做**。
 
 它把一次会话拆成两个角色：
@@ -61,12 +63,10 @@ dsh --profile web --dump-config
 dsh plugin --profile web add dsh-split-mind
 ```
 
-### 方式三：Git 源码（私有仓库）
-
-仓库是私有的，需要把 `<TOKEN>` 换成有 `repo` 权限的 GitHub Token：
+### 方式三：Git 源码（公开仓库）
 
 ```bash
-dsh plugin --profile web add "git+https://x-access-token:<TOKEN>@github.com/XuanFeiboss/dsh-split-mind.git#v1.0.0"
+dsh plugin --profile web add "github:XuanFeiboss/dsh-split-mind#v1.0.0"
 ```
 
 Git 安装会在本地运行 `prepare` 构建脚本，pnpm 首次会要求你在 profile 的 `pnpm-workspace.yaml` 里写 `allowBuilds`；只对可信源码这么做。更省事的方式仍是上面的本地 tarball。
