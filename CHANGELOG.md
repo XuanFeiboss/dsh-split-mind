@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0 — 2026-12-06
+
+### 新增
+
+- **双形态 Web UI**：装了 `dsh-composer-model-controls` 时自动进入联动模式——原「分模型」横条隐藏，只在输入框工具行增加一个「思考」chip，执行侧交给参考插件的 effort chip 与 DSH 原生模型 chip；没装时保留 1.1.0 的原横条。
+- 联动思考 chip 使用 Codex 风格弹层：推理强度滑块、默认清除、自动挑选、provider 分组、搜索、键盘导航；与参考插件共用 `ctx.modelDirectories`。
+- 思考 chip 支持乐观更新（选择后立即反馈，Host 回写确认后清除；失败回滚，4 秒兜底）。
+
+### 修复与调整
+
+- `ModelMenu` 的 `pendingEffort` 清理改为与确认值比较，修掉乐观档位被立即清空导致滑块闪回的问题。
+- 联动模式下 split-mind 不再写 composer ring，避免与 `dsh-composer-model-controls` 重复描边。
+- 恢复并保留原 `SplitMindBar` / `LegacyModelMenu` 作为回退模式，旧用户无需安装额外插件。
+- README 更新为两种形态的安装、切换与验证说明。
+
+### 兼容
+
+- Host 侧 `think` 工具、自动预判、系统提示段行为不变。
+- 仍需 DSH `>=0.2.0 <0.3.0`、Node `^22.19 || >=24`；参考插件为可选运行时增强，不是硬依赖。
+
 ## 1.1.0 — 2026-12-06
 
 ### 新增

@@ -1,5 +1,5 @@
 /**
- * Client-side contracts for the split-mind composer bar.
+ * Client-side contracts for the split-mind composer controls.
  * All host state is reached through injected Cordis services; the component
  * only receives plain data, callbacks and observable hooks.
  */
@@ -31,11 +31,23 @@ export interface ThinkerSelection {
   reasoningEffort?: string
 }
 
-/** Result shown inline in the bar/menu. */
+/** Result shown inline in the controls/menu. */
 export type ActionResult = { ok: true } | { ok: false; error: string }
 
-/** Data and verbs injected into the composer-dock entry. */
+/** Data and verbs injected into the original composer dock bar (fallback mode). */
 export interface SplitMindBarInjected {
+  hooks: {
+    directory: HostObservable<ModelDirectoryState>
+    settings: HostObservable<ConfigFormSnapshot<SplitMindSettings>>
+  }
+  selectExecutor(selection: ModelSelection): Promise<ActionResult>
+  saveThinker(selection: ThinkerSelection): Promise<ActionResult>
+}
+
+/** Data and verbs injected into the linked composer control row. */
+export interface SplitMindControlsInjected {
+  /** False for addressed subagent sessions and missing catalogs. */
+  available: boolean
   hooks: {
     /** Shared per-session model directory (same state as the native model seat). */
     directory: HostObservable<ModelDirectoryState>

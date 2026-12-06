@@ -13,7 +13,7 @@ import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
-import { ModelMenu, type MenuCurrent, type MenuSelection } from './ModelMenu.js'
+import { ModelMenu, type MenuCurrent, type MenuSelection } from './LegacyModelMenu.js'
 import type { SplitMindBarInjected, SplitMindSettings } from './types.js'
 
 type BarProps = InjectFace<SplitMindBarInjected>

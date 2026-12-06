@@ -1,7 +1,7 @@
 {
   "name": "dsh-split-mind",
-  "version": "1.1.0",
-  "description": "DeepSeek Harness 分模型插件：强模型思考与规划，当前会话模型执行；提供 Codex 风格双模型调节条、think 工具与自动预判。",
+  "version": "1.2.0",
+  "description": "DeepSeek Harness 分模型插件：强模型思考与规划，当前会话模型执行；装了 dsh-composer-model-controls 时联动思考 chip，否则保留原双模型横条。",
   "type": "module",
   "license": "MIT",
   "author": "xuanfeiboss",
