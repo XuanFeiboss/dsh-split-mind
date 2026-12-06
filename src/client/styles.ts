@@ -639,6 +639,28 @@ body:has([data-mec-chip='effort']) .split-mind-dock {
   font-size: 10px;
 }
 
+.sm-effort-menu-slider {
+  margin: 0 0 6px;
+  padding: 0 2px;
+}
+
+.sm-effort-menu-slider .sm-effort-head {
+  margin-bottom: 2px;
+}
+
+.sm-effort-current {
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary, #5f6368);
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-effort-menu-slider .sm-slider {
+  height: 44px;
+}
+
 .sm-effort-option {
   box-sizing: border-box;
   display: flex;

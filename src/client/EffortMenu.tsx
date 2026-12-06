@@ -4,7 +4,8 @@
  * effort inside the model menu.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { ModelReasoningEffort } from '@deepseek-ai/dsh-api-session-controller/types'
 import { toneFor } from './ModelMenu.js'
@@ -28,6 +29,9 @@ const WIDTH = 214
 export function EffortMenu(props: EffortMenuProps) {
   const { anchor, title, modelName, efforts, current, defaultEffort, busy, error, onPick, onClose } = props
   const menuRef = useRef<HTMLDivElement>(null)
+  const sliderRef = useRef<HTMLDivElement>(null)
+  const dragIndexRef = useRef(0)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [tick, setTick] = useState(0)
 
   useLayoutEffect(() => {
@@ -68,6 +72,66 @@ export function EffortMenu(props: EffortMenuProps) {
     ? '模型默认'
     : efforts.find(entry => entry.id === defaultEffort)?.name ?? defaultEffort
   const explicit = current !== undefined && current !== ''
+  const confirmedIndex = useMemo(() => {
+    if (efforts.length === 0) return 0
+    const wanted = explicit ? current : defaultEffort
+    const index = efforts.findIndex(entry => entry.id === wanted)
+    return index < 0 ? 0 : index
+  }, [current, defaultEffort, efforts, explicit])
+  const shownIndex = dragIndex ?? confirmedIndex
+  const shownEffort = efforts[shownIndex]
+  const percent = efforts.length <= 1 ? 0 : (shownIndex / (efforts.length - 1)) * 100
+  const shownTone = shownEffort === undefined ? undefined : toneFor(shownEffort, shownIndex, efforts)
+
+  const indexFromClientX = (clientX: number): number => {
+    const rect = sliderRef.current?.getBoundingClientRect()
+    if (rect === undefined || rect.width === 0) return 0
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+    return Math.round(ratio * Math.max(0, efforts.length - 1))
+  }
+
+  const commitIndex = (index: number): void => {
+    if (busy) return
+    const effort = efforts[index]
+    if (effort !== undefined) onPick(effort.id)
+  }
+
+  const onSliderPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (busy || efforts.length === 0 || event.button !== 0) return
+    event.preventDefault()
+    const index = indexFromClientX(event.clientX)
+    dragIndexRef.current = index
+    setDragIndex(index)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const onSliderPointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (dragIndex === null || efforts.length === 0) return
+    const index = indexFromClientX(event.clientX)
+    dragIndexRef.current = index
+    setDragIndex(index)
+  }
+
+  const onSliderPointerUp = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (dragIndex === null) return
+    setDragIndex(null)
+    event.currentTarget.releasePointerCapture?.(event.pointerId)
+    commitIndex(dragIndexRef.current)
+  }
+
+  const onSliderKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (efforts.length === 0 || busy) return
+    let next = shownIndex
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = Math.max(0, shownIndex - 1)
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = Math.min(efforts.length - 1, shownIndex + 1)
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = efforts.length - 1
+    else return
+    event.preventDefault()
+    dragIndexRef.current = next
+    setDragIndex(next)
+    commitIndex(next)
+  }
 
   return createPortal(
     <div
@@ -83,6 +147,51 @@ export function EffortMenu(props: EffortMenuProps) {
         <div className="sm-effort-menu-model" title={modelName}>{modelName}</div>
       </div>
       <div className="sm-effort-menu-sub">只影响当前角色的推理档位</div>
+
+      {efforts.length > 0 && (
+        <div
+          className="sm-effort sm-effort-menu-slider"
+          style={shownTone === undefined ? undefined : { '--sm-tone': shownTone, '--sm-halo': `color-mix(in srgb, ${shownTone} 28%, transparent)` } as React.CSSProperties}
+        >
+          <div className="sm-effort-head">
+            <span className="sm-effort-label">推理强度</span>
+            <span className="sm-effort-current">{shownEffort?.name ?? '默认'}</span>
+          </div>
+          <div
+            ref={sliderRef}
+            className="sm-slider"
+            role="slider"
+            tabIndex={0}
+            aria-label={`${title}推理强度`}
+            aria-valuemin={0}
+            aria-valuemax={Math.max(0, efforts.length - 1)}
+            aria-valuenow={shownIndex}
+            aria-valuetext={shownEffort?.name ?? ''}
+            data-dragging={dragIndex !== null ? 'true' : undefined}
+            onPointerDown={onSliderPointerDown}
+            onPointerMove={onSliderPointerMove}
+            onPointerUp={onSliderPointerUp}
+            onPointerCancel={onSliderPointerUp}
+            onKeyDown={onSliderKeyDown}
+          >
+            <div className="sm-track">
+              <div className="sm-fill" style={{ width: `calc(${percent}% + 8px)` }} />
+            </div>
+            <div className="sm-knob" style={{ left: `${percent}%` }} />
+            {efforts.map((effort, index) => (
+              <span
+                key={effort.id}
+                className="sm-stop-label"
+                style={{ left: `${efforts.length <= 1 ? 0 : (index / (efforts.length - 1)) * 100}%` }}
+                data-first={index === 0 ? 'true' : undefined}
+                data-last={index === efforts.length - 1 ? 'true' : undefined}
+              >
+                {effort.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <button
         type="button"
