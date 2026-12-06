@@ -329,7 +329,7 @@ export async function callThinker(input: ThinkerCallInput): Promise<ThinkerOutco
           continue
         }
         if (isContextOverflow(message) && messages.length > 8) {
-          messages = truncateForContext(messages, input.config.historyMessages)
+          messages = sanitizeToolPairs(truncateForContext(messages, input.config.historyMessages))
           continue
         }
         break
@@ -358,7 +358,7 @@ export async function callThinker(input: ThinkerCallInput): Promise<ThinkerOutco
         continue
       }
       if (isContextOverflow(problem) && messages.length > 8) {
-        messages = truncateForContext(messages, input.config.historyMessages)
+        messages = sanitizeToolPairs(truncateForContext(messages, input.config.historyMessages))
         continue
       }
       break
